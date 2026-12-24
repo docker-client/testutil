@@ -46,6 +46,9 @@ jobs:
           java-version: ${{ matrix.java }}
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # a manipulated cache entry must not end up in a published artifact
+          cache-disabled: true
       - name: Set artifact version
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
