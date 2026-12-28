@@ -31,3 +31,8 @@ If the wait times out, re-run the failed job and deliver again.
 The secrets come from the maintainer's local vault: `gpg-signing-key` (armored), `gpg-signing-password`,
 `sonatype-username` and `sonatype-password` (a [Central Portal token](https://central.sonatype.com/usertoken), not the login).
 `placet vault verify` checks that all of them can be read, `placet settings check` that the repository settings fit.
+
+The release job warns when the published signing key expires within 60 days. To extend the key, change its expiry date
+(`gpg --quick-set-expire`), store the new private key in the vault, and upload the public key to
+https://keys.openpgp.org and https://keyserver.ubuntu.com. The fingerprint stays the same. The job does not check the
+expiry date of the Maven Central token; https://central.sonatype.com/usertoken shows it.
