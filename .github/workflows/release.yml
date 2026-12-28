@@ -62,6 +62,34 @@ jobs:
         with:
           name: Test Results (Java 21 on ubuntu-latest)
           path: '**/build/test-results/test/TEST-*.xml'
+      # Only warns: Maven Central has accepted releases signed with the expired key.
+      - name: Check the expiry date of the signing key
+        continue-on-error: true
+        env:
+          FINGERPRINT: 124E7C55FA2800A3FECED63EAD16CE5AAC101DED
+          WARN_DAYS: 60
+        run: |
+          title="::warning title=PGP signing key::"
+          if ! curl -fsS --retry 2 --max-time 20 -o "$RUNNER_TEMP/signing-key.asc" "https://keys.openpgp.org/vks/v1/by-fingerprint/$FINGERPRINT"; then
+            echo "${title}Could not read the key from keys.openpgp.org, its expiry date was not checked."
+            exit 0
+          fi
+          # field 7 of the "pub" line: the expiry date in seconds since 1970, empty without one
+          pub="$(gpg --show-keys --with-colons "$RUNNER_TEMP/signing-key.asc" | grep -m 1 '^pub:')"
+          expires="$(cut -d: -f7 <<< "$pub")"
+          if [ -z "$expires" ]; then
+            echo "The signing key has no expiry date."
+            exit 0
+          fi
+          day="$(date -u -d "@$expires" +%F)"
+          days=$(( (expires - $(date +%s)) / 86400 ))
+          if [ "$expires" -le "$(date +%s)" ]; then
+            echo "${title}The published key expired on $day. Extend it, see RELEASE.md."
+          elif [ "$days" -lt "$WARN_DAYS" ]; then
+            echo "${title}The published key expires on $day, in $days days. Extend it, see RELEASE.md."
+          else
+            echo "The signing key expires on $day, in $days days."
+          fi
       # Waits until a maintainer runs "placet deliver", see RELEASE.md.
       - name: Receive the release secrets
         id: secrets
